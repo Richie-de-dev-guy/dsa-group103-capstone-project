@@ -1,0 +1,66 @@
+# AI log
+
+## Build 1
+
+### Prompt 1: Domain core prompt (docs/build-1.md)
+- **What I asked:** Implement the terminal-only Event Ticketing domain core, scripts and package configuration with no outside packages.
+- **What came back:** Added cryptographic ids and references, a linked-list FIFO queue, inventory rules with O(1) reference lookup, demo and benchmark scripts, and focused `node:test` coverage.
+- **What was wrong (or "nothing"):** Initial draft was adjusted to keep sold-out and failed validation attempts from mutating inventory, and cancellation uses the booking reference or id exactly once before throwing `ALREADY_CANCELLED`.
+
+Every time you give an AI tool a significant prompt, add an entry. Three lines each.
+"Nothing was wrong" is allowed, but it is rarely true. Your instructor will read this.
+
+## Build 2
+
+### Prompt 1: Search, sorting and tests (docs/build-2.md)
+- **What I asked:** Build 2: add a stable merge sort, event publishing and public summaries, pure search/filter/sort functions, acceptance tests, and the required S04 publishing criteria.
+- **What came back:** Added `src/domain/sorting.js` and `src/domain/eventSearch.js`; added publishing, unpublishing and summary support to inventory; added Build 2 acceptance tests; and documented the S04 criteria.
+- **What was wrong (or "nothing"):** The existing Build 1 booking status was `confirmed`, and tier capacity allowed zero. I changed bookings to `pending` and tiers to require a minimum capacity of one. I also added real ISO-date validation and kept filtering, sorting and published summaries from mutating their inputs.
+
+## Build 3
+
+### Prompt 1: Build 3 prompt (docs/build-3.md)
+- **What I asked:** 
+- **What came back:**
+- **What was wrong (or "nothing"):** 
+
+## Build 4
+
+### Prompt 1: Build 4 REST API prompt (docs/build-4.md)
+- **What I asked:** 
+- **What came back:** 
+- **What was wrong (or "nothing"):** 
+## Build 5
+
+### Prompt 1: SQLite and overselling fix (docs/build-5.md)
+- **What I asked:** 
+- **What came back:** 
+- **What was wrong (or "nothing"):** 
+
+## Build 6
+
+### Prompt 1: Frontend on mock data (docs/build-6.md)
+- **What I asked:** 
+- **What came back:** 
+- **What was wrong (or "nothing"):** 
+
+## Build 7
+
+### Prompt 1: Login, roles and a connected app (docs/build-7.md)
+- **What I asked:** 
+- **What came back:** 
+- **What was wrong (or "nothing"):** 
+
+## Build 8
+
+### Prompt 1: Refunds, waitlist, expiry, real test suite (docs/build-8.md)
+- **What I asked:** 
+- **What came back:** 
+- **What was wrong (or "nothing"):** 
+
+## Build 9
+
+### Prompt 1: QR check-in, CI, security, demo-ready (docs/build-9.md)
+- **What I asked:** 
+- **What came back:** 
+- **What was wrong (or "nothing"):** 
