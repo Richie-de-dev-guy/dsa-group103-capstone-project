@@ -20,9 +20,9 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 ## Build 3
 
 ### Prompt 1: Build 3 prompt (docs/build-3.md)
-- **What I asked:** 
-- **What came back:**
-- **What was wrong (or "nothing"):** 
+- **What I asked:** Build a layered architecture, explicit booking state machine, Node HTTP router/server skeleton, static file serving and Build 3 tests.
+- **What came back:** The architecture diagrams were present; I added the booking state machine, a method/path router, a node:http app, configuration/server entry points, public static serving and focused tests.
+- **What was wrong (or "nothing"):** No existing behavior needed changing. I kept the state machine in the domain and wired cancellation through it while preserving the existing `ALREADY_CANCELLED` result for repeat cancellation attempts.
 
 ## Build 4
 

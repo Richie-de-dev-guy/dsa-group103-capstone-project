@@ -1,6 +1,7 @@
 import { DomainError } from "./errors.js";
 import { newId, newReference } from "./ids.js";
 import { Queue } from "./waitlistQueue.js";
+import { assertTransition } from "./bookingStateMachine.js";
 
 function validateRequiredString(value, field) {
   if (typeof value !== "string" || value.trim() === "") {
@@ -210,6 +211,7 @@ export function cancelBooking(store, bookingIdOrReference) {
   }
 
   const tier = getTier(store, booking.tierId);
+  assertTransition(booking.status, "cancelled");
   booking.status = "cancelled";
   tier.sold -= booking.quantity;
   return booking;
