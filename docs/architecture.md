@@ -7,11 +7,12 @@ flowchart TB
   routes[HTTP routes] --> services[Services]
   services --> rules[Domain rules]
   services --> repositories[Repositories]
+  services --> gateway[Mock payment gateway]
   repositories --> data[(Data store)]
 ```
 
 - **Routes** may translate HTTP requests and responses; they may not contain business rules or access data directly.
-- **Services** may coordinate domain rules and repositories; they may not depend on HTTP details or call routes.
+- **Services** may coordinate domain rules, repositories and external gateways; they may not depend on HTTP details or call routes.
 - **Domain rules** may validate and apply business rules; they may not perform I/O or depend on services, repositories, or routes.
 - **Repositories** may read and write data; they may not make business decisions or call services, rules, or routes.
 - **Data store** holds persisted data; it may not call application layers.

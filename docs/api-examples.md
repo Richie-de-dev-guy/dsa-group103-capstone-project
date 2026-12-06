@@ -1,6 +1,6 @@
 # API examples
 
-Start the server with `npm start`. The examples use `localhost:3000`; replace
+Start the server with `npm start`. These examples run in order; replace
 `organizer-1` and `attendee-1` with the identities you want to use.
 
 ## Create an event
@@ -23,12 +23,17 @@ curl -X POST http://localhost:3000/api/events/EVENT_ID/tiers \
   -d '{"name":"General","priceCents":2500,"capacity":100}'
 ```
 
-Save the returned tier `id` as `TIER_ID`.
-
 ## Publish the event
 
 ```sh
 curl -X POST http://localhost:3000/api/events/EVENT_ID/publish \
+  -H "x-user-id: organizer-1"
+```
+
+## Unpublish the event
+
+```sh
+curl -X POST http://localhost:3000/api/events/EVENT_ID/unpublish \
   -H "x-user-id: organizer-1"
 ```
 
@@ -59,7 +64,8 @@ curl -X POST http://localhost:3000/api/bookings/BOOKING_REFERENCE/pay \
 ```
 
 To simulate a declined payment, send `{"decline":true}` instead. The booking
-remains pending and can be paid again.
+remains pending and can be paid again. The gateway receives only the decline
+flag; no card number is accepted or sent.
 
 ## Cancel an unpaid booking
 

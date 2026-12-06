@@ -27,9 +27,9 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 ## Build 4
 
 ### Prompt 1: Build 4 REST API prompt (docs/build-4.md)
-- **What I asked:** 
-- **What came back:** 
-- **What was wrong (or "nothing"):** 
+- **What I asked:** Build an in-memory REST API using injected repositories and services, mock payments, documented curl requests and real HTTP tests.
+- **What came back:** Added async in-memory persistence, event/booking services, API routes, payment gateway and end-to-end HTTP coverage; updated API examples and the architecture diagram.
+- **What was wrong (or "nothing"):** No existing Build 3 or domain behavior needed replacing. I reused the inventory rules via repository snapshots and ensured the payment gateway sees only a decline flag, never card data.
 ## Build 5
 
 ### Prompt 1: SQLite and overselling fix (docs/build-5.md)

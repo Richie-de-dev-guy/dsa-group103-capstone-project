@@ -154,7 +154,7 @@ export function createApp(options = {}) {
           if (result === undefined) {
             response.end();
           } else if (typeof result === "object") {
-            sendJson(response, 200, result);
+            sendJson(response, response.statusCode || 200, result);
           } else {
             response.setHeader("Content-Type", "text/plain; charset=utf-8");
             response.end(String(result));
@@ -168,7 +168,10 @@ export function createApp(options = {}) {
         return;
       }
 
-      await serveStatic(request, response, publicDir);
+      const served = await serveStatic(request, response, publicDir);
+      if (!served) {
+        sendError(response, 404, "NOT_FOUND", "Route not found");
+      }
     } catch (error) {
       if (error.code === "BAD_JSON" && error.statusCode === 400) {
         sendError(response, 400, "BAD_JSON", "Request body contains invalid JSON");
@@ -183,6 +186,12 @@ export function createApp(options = {}) {
               ? 400
               : error.code === "CONFLICT"
                 ? 409
+                  : error.code === "UNAUTHENTICATED"
+                    ? 401
+                    : error.code === "FORBIDDEN"
+                      ? 403
+                      : error.code === "PAYMENT_DECLINED"
+                        ? 402
                 : 500;
         const code = statusCode >= 500 ? "INTERNAL_ERROR" : error.code;
         sendError(response, statusCode, code, statusCode >= 500 ? "An unexpected error occurred" : error.message);

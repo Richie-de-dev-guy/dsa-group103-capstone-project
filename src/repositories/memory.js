@@ -1,0 +1,81 @@
+function copy(value) {
+  return value === undefined ? undefined : structuredClone(value);
+}
+
+export class MemoryRepository {
+  #events = new Map();
+  #tiers = new Map();
+  #bookings = new Map();
+
+  async createEvent(event) {
+    const saved = copy(event);
+    this.#events.set(saved.id, saved);
+    return copy(saved);
+  }
+
+  async getEvent(id) {
+    return copy(this.#events.get(id));
+  }
+
+  async listEvents() {
+    return [...this.#events.values()].map(copy);
+  }
+
+  async updateEvent(event) {
+    if (!this.#events.has(event.id)) {
+      return undefined;
+    }
+    this.#events.set(event.id, copy(event));
+    return copy(event);
+  }
+
+  async createTier(tier) {
+    const saved = copy(tier);
+    this.#tiers.set(saved.id, saved);
+    return copy(saved);
+  }
+
+  async getTier(id) {
+    return copy(this.#tiers.get(id));
+  }
+
+  async listTiers() {
+    return [...this.#tiers.values()].map(copy);
+  }
+
+  async updateTier(tier) {
+    if (!this.#tiers.has(tier.id)) {
+      return undefined;
+    }
+    this.#tiers.set(tier.id, copy(tier));
+    return copy(tier);
+  }
+
+  async createBooking(booking) {
+    const saved = copy(booking);
+    this.#bookings.set(saved.reference, saved);
+    return copy(saved);
+  }
+
+  async getBookingByReference(reference) {
+    return copy(this.#bookings.get(reference));
+  }
+
+  async listBookings() {
+    return [...this.#bookings.values()].map(copy);
+  }
+
+  async updateBooking(booking) {
+    if (!this.#bookings.has(booking.reference)) {
+      return undefined;
+    }
+    this.#bookings.set(booking.reference, copy(booking));
+    return copy(booking);
+  }
+}
+
+export function createMemoryRepository() {
+  return new MemoryRepository();
+}
+
+export default createMemoryRepository;
