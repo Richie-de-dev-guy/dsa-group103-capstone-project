@@ -1,8 +1,12 @@
+import { signToken } from "../src/lib/token.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { createServer } from "../src/server.js";
 import { createMemoryRepository } from "../src/repositories/memory.js";
+
+const TEST_SECRET = "build-7-test-secret-key-at-least-32-characters";
+process.env.AUTH_TOKEN_SECRET = TEST_SECRET;
 
 function listen(server) {
   return new Promise((resolve) => {
@@ -10,15 +14,29 @@ function listen(server) {
   });
 }
 
+
+
 function request(port, pathname, { method = "GET", userId, body } = {}) {
   return new Promise((resolve, reject) => {
     const headers = {};
+
     if (userId) {
-      headers["x-user-id"] = userId;
+      const role = userId.startsWith("organizer-")
+        ? "organizer"
+        : "attendee";
+
+      const token = signToken(
+        { sub: userId, role },
+        { secret: TEST_SECRET },
+      );
+
+      headers.authorization = `Bearer ${token}`;
     }
+
     if (body !== undefined) {
       headers["content-type"] = "application/json";
     }
+
     const req = http.request({
       hostname: "127.0.0.1",
       port,
@@ -27,10 +45,12 @@ function request(port, pathname, { method = "GET", userId, body } = {}) {
       headers,
     }, (response) => {
       let raw = "";
+
       response.setEncoding("utf8");
       response.on("data", (chunk) => {
         raw += chunk;
       });
+
       response.on("end", () => {
         resolve({
           status: response.statusCode,
@@ -38,10 +58,13 @@ function request(port, pathname, { method = "GET", userId, body } = {}) {
         });
       });
     });
+
     req.on("error", reject);
     req.end(body === undefined ? undefined : JSON.stringify(body));
   });
 }
+
+
 
 test("REST API supports event publishing, search, booking, payment and cancellation", async () => {
   const repository = createMemoryRepository();

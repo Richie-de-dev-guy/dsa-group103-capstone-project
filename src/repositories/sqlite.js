@@ -1,9 +1,20 @@
 import { openDatabase } from "../db/connection.js";
 
+function mapUser(row) {
+  if (!row) return undefined;
+
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    passwordHash: row.password_hash,
+    role: row.role,
+  };
+}
+
 function mapEvent(row) {
-  if (!row) {
-    return undefined;
-  }
+  if (!row) return undefined;
+
   return {
     id: row.id,
     title: row.title,
@@ -16,9 +27,8 @@ function mapEvent(row) {
 }
 
 function mapTier(row) {
-  if (!row) {
-    return undefined;
-  }
+  if (!row) return undefined;
+
   return {
     id: row.id,
     eventId: row.event_id,
@@ -30,9 +40,8 @@ function mapTier(row) {
 }
 
 function mapBooking(row) {
-  if (!row) {
-    return undefined;
-  }
+  if (!row) return undefined;
+
   return {
     id: row.id,
     eventId: row.event_id,
@@ -59,8 +68,38 @@ export class SQLiteRepository {
     `).run(id, name, null);
   }
 
+  async createUser(user) {
+    this.database.prepare(`
+      INSERT INTO users (id, name, email, password_hash, role)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(
+      user.id,
+      user.name,
+      user.email,
+      user.passwordHash,
+      user.role,
+    );
+
+    return mapUser(
+      this.database.prepare("SELECT * FROM users WHERE id = ?").get(user.id),
+    );
+  }
+
+  async getUserById(id) {
+    return mapUser(
+      this.database.prepare("SELECT * FROM users WHERE id = ?").get(id),
+    );
+  }
+
+  async getUserByEmail(email) {
+    return mapUser(
+      this.database.prepare("SELECT * FROM users WHERE email = ?").get(email),
+    );
+  }
+
   async createEvent(event) {
     this.#ensureUser(event.organizerId);
+
     this.database.prepare(`
       INSERT INTO events (id, title, city, venue, starts_at, status, organizer_id)
       VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -73,11 +112,16 @@ export class SQLiteRepository {
       event.status,
       event.organizerId,
     );
-    return mapEvent(this.database.prepare("SELECT * FROM events WHERE id = ?").get(event.id));
+
+    return mapEvent(
+      this.database.prepare("SELECT * FROM events WHERE id = ?").get(event.id),
+    );
   }
 
   async getEvent(id) {
-    return mapEvent(this.database.prepare("SELECT * FROM events WHERE id = ?").get(id));
+    return mapEvent(
+      this.database.prepare("SELECT * FROM events WHERE id = ?").get(id),
+    );
   }
 
   async listEvents() {
@@ -98,6 +142,7 @@ export class SQLiteRepository {
       event.organizerId,
       event.id,
     );
+
     return result.changes === 0 ? undefined : mapEvent(await this.getEvent(event.id));
   }
 
@@ -106,7 +151,10 @@ export class SQLiteRepository {
       INSERT INTO ticket_tiers (id, event_id, name, price_cents, capacity, sold)
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(tier.id, tier.eventId, tier.name, tier.priceCents, tier.capacity, tier.sold);
-    return mapTier(this.database.prepare("SELECT * FROM ticket_tiers WHERE id = ?").get(tier.id));
+
+    return mapTier(
+      this.database.prepare("SELECT * FROM ticket_tiers WHERE id = ?").get(tier.id),
+    );
   }
 
   async getTier(id) {
@@ -123,6 +171,7 @@ export class SQLiteRepository {
       SET event_id = ?, name = ?, price_cents = ?, capacity = ?, sold = ?
       WHERE id = ?
     `).run(tier.eventId, tier.name, tier.priceCents, tier.capacity, tier.sold, tier.id);
+
     return result.changes === 0 ? undefined : mapTier(await this.getTier(tier.id));
   }
 
@@ -132,6 +181,7 @@ export class SQLiteRepository {
       SET sold = sold + ?
       WHERE id = ? AND sold + ? <= capacity
     `).run(quantity, tierId, quantity);
+
     return result.changes;
   }
 
@@ -139,6 +189,7 @@ export class SQLiteRepository {
     if (booking.attendeeId !== undefined) {
       this.#ensureUser(booking.attendeeId, booking.attendeeName ?? booking.attendeeId);
     }
+
     this.database.prepare(`
       INSERT INTO bookings (
         id, event_id, tier_id, reference, quantity, amount_cents, status, attendee_name, attendee_id
@@ -155,6 +206,7 @@ export class SQLiteRepository {
       booking.attendeeName ?? null,
       booking.attendeeId ?? null,
     );
+
     return mapBooking(
       this.database.prepare("SELECT * FROM bookings WHERE reference = ?").get(booking.reference),
     );
@@ -186,6 +238,7 @@ export class SQLiteRepository {
       booking.attendeeId ?? null,
       booking.reference,
     );
+
     return result.changes === 0
       ? undefined
       : mapBooking(

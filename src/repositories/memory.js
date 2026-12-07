@@ -3,9 +3,27 @@ function copy(value) {
 }
 
 export class MemoryRepository {
+  #users = new Map();
+  #usersByEmail = new Map();
   #events = new Map();
   #tiers = new Map();
   #bookings = new Map();
+
+  async createUser(user) {
+    const saved = copy(user);
+    this.#users.set(saved.id, saved);
+    this.#usersByEmail.set(saved.email, saved.id);
+    return copy(saved);
+  }
+
+  async getUserById(id) {
+    return copy(this.#users.get(id));
+  }
+
+  async getUserByEmail(email) {
+    const id = this.#usersByEmail.get(email);
+    return copy(id ? this.#users.get(id) : undefined);
+  }
 
   async createEvent(event) {
     const saved = copy(event);
@@ -22,9 +40,7 @@ export class MemoryRepository {
   }
 
   async updateEvent(event) {
-    if (!this.#events.has(event.id)) {
-      return undefined;
-    }
+    if (!this.#events.has(event.id)) return undefined;
     this.#events.set(event.id, copy(event));
     return copy(event);
   }
@@ -44,18 +60,15 @@ export class MemoryRepository {
   }
 
   async updateTier(tier) {
-    if (!this.#tiers.has(tier.id)) {
-      return undefined;
-    }
+    if (!this.#tiers.has(tier.id)) return undefined;
     this.#tiers.set(tier.id, copy(tier));
     return copy(tier);
   }
 
   async reserveSeats(tierId, quantity) {
     const tier = this.#tiers.get(tierId);
-    if (!tier || tier.sold + quantity > tier.capacity) {
-      return 0;
-    }
+    if (!tier || tier.sold + quantity > tier.capacity) return 0;
+
     this.#tiers.set(tierId, { ...tier, sold: tier.sold + quantity });
     return 1;
   }
@@ -75,9 +88,7 @@ export class MemoryRepository {
   }
 
   async updateBooking(booking) {
-    if (!this.#bookings.has(booking.reference)) {
-      return undefined;
-    }
+    if (!this.#bookings.has(booking.reference)) return undefined;
     this.#bookings.set(booking.reference, copy(booking));
     return copy(booking);
   }

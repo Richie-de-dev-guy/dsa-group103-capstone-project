@@ -1,11 +1,67 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Event Ticketing</title>
-  </head>
-  <body>
-    <h1>Event Ticketing</h1>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Discover and book events.">
+  <title>EventHub | Discover Events</title>
+  <link rel="stylesheet" href="./css/styles.css">
+  <script type="module" src="./js/pages/home.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./index.html">EventHub</a>
+    <nav aria-label="Main navigation">
+      <a href="./index.html">Explore</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">DISCOVER EXPERIENCES</p>
+      <h1>Find your next experience.</h1>
+      <p>Discover events, connect with people and make memories.</p>
+    </section>
+
+    <section class="filters" aria-label="Filter events">
+      <div class="field">
+        <label for="search">Search events</label>
+        <input id="search" type="search" placeholder="Search by event name">
+      </div>
+
+      <div class="field">
+        <label for="city">City</label>
+        <select id="city">
+          <option value="">All cities</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="maxPrice">Maximum price (₦)</label>
+        <input id="maxPrice" type="number" min="0" placeholder="Any price">
+      </div>
+
+      <div class="field">
+        <label for="sort">Sort by</label>
+        <select id="sort">
+          <option value="date">Date</option>
+          <option value="price-asc">Price: Low to high</option>
+          <option value="price-desc">Price: High to low</option>
+          <option value="name">Name</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="events-section">
+      <h2>Upcoming events</h2>
+      <p id="status" role="status" aria-live="polite">Loading events...</p>
+      <div id="events" class="event-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>EventHub — Discover. Connect. Experience.</p>
+  </footer>
+</body>
 </html>
