@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   status TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled', 'refunded', 'checked_in')),
   created_at INTEGER,
   hold_expires_at INTEGER,
+  checked_in_at INTEGER,
   attendee_name TEXT,
   attendee_id TEXT REFERENCES users(id)
 );

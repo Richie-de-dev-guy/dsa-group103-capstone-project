@@ -12,6 +12,7 @@ import { createApiRouter } from "./http/routes.js";
 import { createClock } from "./lib/clock.js";
 import { createWaitlistService } from "./services/waitlistService.js";
 import { runMaintenance } from "./jobs/maintenance.js";
+import { createCheckinService } from "./services/checkinService.js";
 
 export function createServer(options = {}) {
   const repository = options.repository ?? createSQLiteRepository({
@@ -40,6 +41,14 @@ export function createServer(options = {}) {
       offerTimeMs: options.offerTimeMs,
     });
 
+  const checkinService =
+    options.checkinService ??
+    createCheckinService(repository, {
+      secret: options.ticketTokenSecret,
+      authSecret: options.authSecret,
+      clock,
+    });
+
   const authService =
     options.authService ??
     createAuthService(repository, {
@@ -54,12 +63,14 @@ export function createServer(options = {}) {
       bookingService,
       authService,
       waitlistService,
+      checkinService,
     });
 
   const app = createApp({ router });
   app.ticketingRepository = repository;
   app.ticketingClock = clock;
   app.waitlistService = waitlistService;
+  app.checkinService = checkinService;
   return app;
 }
 

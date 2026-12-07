@@ -107,6 +107,17 @@ export class MemoryRepository {
     this.#tiers.set(tierId, { ...tier, sold: tier.sold - quantity });
     return 1;
   }
+
+  async checkInBooking(reference, eventId, checkedInAt) {
+    const booking = this.#bookings.get(reference);
+    if (!booking || booking.eventId !== eventId || booking.status !== "paid") {
+      return undefined;
+    }
+
+    const updated = { ...booking, status: "checked_in", checkedInAt };
+    this.#bookings.set(reference, copy(updated));
+    return copy(updated);
+  }
 }
 
 export function createMemoryRepository() {

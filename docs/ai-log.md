@@ -30,26 +30,32 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What I asked:** Build an in-memory REST API using injected repositories and services, mock payments, documented curl requests and real HTTP tests.
 - **What came back:** Added async in-memory persistence, event/booking services, API routes, payment gateway and end-to-end HTTP coverage; updated API examples and the architecture diagram.
 - **What was wrong (or "nothing"):** No existing Build 3 or domain behavior needed replacing. I reused the inventory rules via repository snapshots and ensured the payment gateway sees only a decline flag, never card data.
-## Build 5
+
+ ### Build 5
 
 ### Prompt 1: SQLite and overselling fix (docs/build-5.md)
-- **What I asked:** 
-- **What came back:** 
-- **What was wrong (or "nothing"):** 
+- **What I asked:** Move the Build 4 API onto persistent SQLite, reproduce the last-seat race, then fix it atomically in the database and add a concurrency test.
+- **What came back:** Added SQLite schema and connection helpers, a repository implementing the memory contract, seed and oversell scripts, atomic seat reservation, package scripts, server persistence and a 50-request regression test.
+- **What was wrong (or "nothing"):** The first implementation was reviewed for repository contract and concurrency behavior; the final book flow reserves seats with one conditional SQL update before inserting the booking, and the atomic result count determines `SOLD_OUT`. JavaScript lock variables and pre-check/write sequences were not used because they do not coordinate separate processes or simultaneous calls.
+
+### Prompt 2: Fix the reproduced overselling problem (docs/build-5.md)
+- **What I asked:** Fix the last-seat overselling race in SQLite rather than JavaScript, add a 50-request concurrency regression test, explain why locks and check-then-write do not work, and show before-and-after demo numbers.
+- **What came back:** Kept the atomic conditional `UPDATE ticket_tiers SET sold = sold + ? WHERE id = ? AND sold + ? <= capacity` reservation and used `changes` to return `SOLD_OUT`; updated the demo to show the race as 50 successes/50 seats before the fix and 1 success/49 `SOLD_OUT`/1 seat after the fix.
+- **What was wrong (or "nothing"):** The demo initially showed only the fixed behavior. I updated it to reproduce the unsafe check-then-write phase first and documented the two limitations: JavaScript locks do not coordinate separate calls or processes, and check-then-write is not atomic.
 
 ## Build 6
 
 ### Prompt 1: Frontend on mock data (docs/build-6.md)
-- **What I asked:** 
-- **What came back:** 
-- **What was wrong (or "nothing"):** 
+- **What I asked:** Build the plain HTML/CSS/JavaScript event browsing and ticket checkout website for Build 6, using browser mock data and a shared API module.
+- **What came back:** Added the home and event pages, shared DOM helper, mock event/API modules, responsive styles, search/filter/sort controls, tier quantity limits, sold-out states, a 10-minute hold countdown and mock payment retry behavior.
+- **What was wrong (or "nothing"):** The implementation needed careful DOM state updates so the selected tier inventory, sold-out controls and checkout remain synchronized after each mock booking. No backend or fetch calls are used in this build.
 
 ## Build 7
 
 ### Prompt 1: Login, roles and a connected app (docs/build-7.md)
-- **What I asked:** 
-- **What came back:** 
-- **What was wrong (or "nothing"):** 
+- **What I asked:** Add password hashing, HS256 bearer authentication, roles and ownership checks, connected frontend pages and Build 7 tests.
+- **What came back:** Added scrypt password helpers, expiring signed tokens, auth service/routes, bearer guards, signup/login/me APIs, private attendee booking access, organizer role checks and login/tickets/organizer pages using fetch.
+- **What was wrong (or "nothing)":** Existing Build 4 tests used the old x-user-id header, so I updated their test helper to send synthetic Bearer organizer/attendee tokens. The frontend mock API was replaced with real fetch calls, and session state is kept in sessionStorage.
 
 ## Build 8
 
@@ -61,6 +67,6 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 ## Build 9
 
 ### Prompt 1: QR check-in, CI, security, demo-ready (docs/build-9.md)
-- **What I asked:** 
-- **What came back:** 
-- **What was wrong (or "nothing"):** 
+- **What I asked:** Add signed privacy-safe ticket codes, staff-only atomic check-in, security headers, request rate limits, CI, checklist and tests.
+- **What came back:** Added HMAC ticket tokens, one-statement SQLite check-in, staff API/UI, QR rendering integration, rate limiting, headers, environment template and CI.
+- **What was wrong (or "nothing"):** The specified vendored `public/js/qr.js` is absent. Following the user's choice, the page integrates with an assumed `QRCode.toCanvas` interface and reports encoder errors; the QR encoder file still needs to be supplied.

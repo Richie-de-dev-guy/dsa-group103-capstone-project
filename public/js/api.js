@@ -124,6 +124,19 @@ export async function listMyBookings() {
   return Array.isArray(result) ? result : result.bookings ?? [];
 }
 
+export async function getTicketCode(reference) {
+  return apiRequest(
+    `/api/bookings/${encodeURIComponent(reference)}/ticket-code`,
+  );
+}
+
+export async function checkInTicket({ code, eventId }) {
+  return apiRequest("/api/checkin", {
+    method: "POST",
+    body: { code, eventId },
+  });
+}
+
 export async function getBooking(reference) {
   return apiRequest(`/api/bookings/${encodeURIComponent(reference)}`);
 }

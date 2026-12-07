@@ -1,8 +1,27 @@
 
 import { Router } from "./router.js";
 import { requireUser, requireRole } from "./guards.js";
+import { DomainError } from "../domain/errors.js";
+import { createRateLimiter } from "../lib/rateLimit.js";
 
-export function createApiRouter({ eventService, bookingService, authService, waitlistService }) {
+function enforceRateLimit(limiter, request, response) {
+  const result = limiter.consume(request.socket?.remoteAddress ?? "unknown");
+  if (result.allowed) return;
+  response.setHeader("Retry-After", String(Math.ceil(result.retryAfterMs / 1000)));
+  const error = new DomainError("RATE_LIMITED", "Too many attempts. Try again later.");
+  error.statusCode = 429;
+  throw error;
+}
+
+export function createApiRouter({
+  eventService,
+  bookingService,
+  authService,
+  waitlistService,
+  checkinService,
+  loginLimiter = createRateLimiter({ limit: 5, windowMs: 15 * 60 * 1000 }),
+  checkinLimiter = createRateLimiter({ limit: 30, windowMs: 60 * 1000 }),
+}) {
   const router = new Router();
 
   router.get("/health", () => ({ status: "ok" }));
@@ -13,8 +32,10 @@ export function createApiRouter({ eventService, bookingService, authService, wai
     return authService.signup(body);
   });
 
-  router.post("/api/auth/login", (_request, _response, _params, body) =>
-    authService.login(body));
+  router.post("/api/auth/login", (request, response, _params, body) => {
+    enforceRateLimit(loginLimiter, request, response);
+    return authService.login(body);
+  });
 
   router.get("/api/auth/me", async (request) => {
     const user = requireUser(request);
@@ -90,6 +111,13 @@ export function createApiRouter({ eventService, bookingService, authService, wai
     return bookingService.cancel(params.reference, user.id);
   });
 
+  router.get("/api/bookings/:reference/ticket-code", async (request, _response, params) => {
+    const user = requireRole(requireUser(request), "attendee");
+    const booking = await bookingService.getMine(params.reference, user.id);
+    if (!checkinService) throw new Error("Check-in service is not configured");
+    return { code: checkinService.issueTicketToken(booking) };
+  });
+
   router.get("/api/bookings/:reference/refund-preview", (request, _response, params) => {
     const user = requireRole(requireUser(request), "attendee");
     if (typeof bookingService.getRefundPreview !== "function") {
@@ -119,6 +147,13 @@ export function createApiRouter({ eventService, bookingService, authService, wai
     const user = requireRole(requireUser(request), "attendee");
     if (!waitlistService) throw new Error("Waitlist service is not configured");
     return waitlistService.listMine(user.id);
+  });
+
+  router.post("/api/checkin", async (request, _response, _params, body) => {
+    enforceRateLimit(checkinLimiter, request, _response);
+    const user = requireRole(requireUser(request), "staff");
+    if (!checkinService) throw new Error("Check-in service is not configured");
+    return checkinService.checkIn(body?.code, body?.eventId);
   });
 
   return router;

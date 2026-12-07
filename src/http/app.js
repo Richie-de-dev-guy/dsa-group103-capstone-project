@@ -3,9 +3,28 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Router } from "./router.js";
+import { applySecurityHeaders } from "./securityHeaders.js";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const defaultPublicDir = path.join(projectRoot, "public");
+
+const errorStatusCodes = Object.freeze({
+  NOT_FOUND: 404,
+  VALIDATION: 400,
+  INVALID: 400,
+  WRONG_EVENT: 400,
+  BOOKING_NOT_ACTIVE: 400,
+  INVALID_TRANSITION: 400,
+  ALREADY_CANCELLED: 400,
+  INVALID_STATE: 400,
+  SOLD_OUT: 400,
+  CONFLICT: 409,
+  DUPLICATE: 409,
+  RATE_LIMITED: 429,
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  PAYMENT_DECLINED: 402,
+});
 
 const mimeTypes = new Map([
   [".html", "text/html; charset=utf-8"],
@@ -127,6 +146,7 @@ export function createApp(options = {}) {
   }
 
   return http.createServer(async (request, response) => {
+    applySecurityHeaders(response);
     try {
       const url = new URL(request.url ?? "/", "http://localhost");
       if (
@@ -180,19 +200,7 @@ export function createApp(options = {}) {
       if (error instanceof Error && typeof error.code === "string" && typeof error.message === "string") {
         const statusCode = Number.isInteger(error.statusCode)
           ? error.statusCode
-          : error.code === "NOT_FOUND"
-            ? 404
-            : ["VALIDATION", "INVALID_TRANSITION", "ALREADY_CANCELLED", "INVALID_STATE", "SOLD_OUT"].includes(error.code)
-              ? 400
-              : error.code === "CONFLICT"
-                ? 409
-                  : error.code === "UNAUTHENTICATED"
-                    ? 401
-                    : error.code === "FORBIDDEN"
-                      ? 403
-                      : error.code === "PAYMENT_DECLINED"
-                        ? 402
-                : 500;
+          : errorStatusCodes[error.code] ?? 500;
         const code = statusCode >= 500 ? "INTERNAL_ERROR" : error.code;
         sendError(response, statusCode, code, statusCode >= 500 ? "An unexpected error occurred" : error.message);
         return;

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Staff ticket check-in.">
+  <title>EventHub | Staff Check-in</title>
+  <link rel="stylesheet" href="./css/styles.css">
+  <script type="module" src="./js/pages/checkin.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./index.html">EventHub</a>
+    <nav aria-label="Main navigation">
+      <a href="./index.html">Explore</a>
+      <a href="./tickets.html">My tickets</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">STAFF WORKSPACE</p>
+      <h1>Check in a ticket.</h1>
+      <p>Enter the event ID and paste the ticket code to admit its holder.</p>
+    </section>
+
+    <section class="checkout-panel" aria-labelledby="checkin-heading">
+      <h2 id="checkin-heading">Validate ticket</h2>
+      <form id="checkin-form">
+        <div class="field">
+          <label for="event-id">Event ID</label>
+          <input id="event-id" name="eventId" required autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="ticket-code">Ticket code</label>
+          <textarea id="ticket-code" name="code" rows="5" required autocomplete="off"></textarea>
+        </div>
+        <p id="status" role="status" aria-live="polite"></p>
+        <button id="submit-button" type="submit">Check in</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>EventHub — Discover. Connect. Experience.</p>
+  </footer>
+</body>
+</html>

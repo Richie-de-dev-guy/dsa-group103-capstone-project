@@ -52,6 +52,7 @@ function mapBooking(row) {
     status: row.status,
     ...(row.created_at === null || row.created_at === undefined ? {} : { createdAt: row.created_at }),
     ...(row.hold_expires_at === null || row.hold_expires_at === undefined ? {} : { holdExpiresAt: row.hold_expires_at }),
+    ...(row.checked_in_at === null || row.checked_in_at === undefined ? {} : { checkedInAt: row.checked_in_at }),
     ...(row.attendee_name === null ? {} : { attendeeName: row.attendee_name }),
     ...(row.attendee_id === null ? {} : { attendeeId: row.attendee_id }),
   };
@@ -270,6 +271,16 @@ export class SQLiteRepository {
       WHERE id = ? AND sold - ? >= 0
     `).run(quantity, tierId, quantity);
     return result.changes;
+  }
+
+  async checkInBooking(reference, eventId, checkedInAt) {
+    const row = this.database.prepare(`
+      UPDATE bookings
+      SET status = 'checked_in', checked_in_at = ?
+      WHERE reference = ? AND event_id = ? AND status = 'paid'
+      RETURNING *
+    `).get(checkedInAt, reference, eventId);
+    return mapBooking(row);
   }
 
   close() {

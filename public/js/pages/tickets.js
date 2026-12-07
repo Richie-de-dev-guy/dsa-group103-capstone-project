@@ -1,5 +1,10 @@
 
-import { listMyBookings, cancelBooking, getRefundPreview } from "../api.js";
+import {
+  listMyBookings,
+  cancelBooking,
+  getRefundPreview,
+  getTicketCode,
+} from "../api.js";
 import { restoreSession, clearSession } from "../session.js";
 import { el } from "../ui.js";
 
@@ -27,6 +32,36 @@ function renderBooking(booking) {
     el("p", { text: `Quantity: ${booking.quantity}` }),
     el("p", { text: `Status: ${booking.status}` }),
   );
+
+  if (booking.status === "paid") {
+    const qrSection = el("section", { "aria-label": "Ticket QR code" });
+    const qrStatus = el("p", { className: "event-meta", text: "Loading ticket code..." });
+    const canvas = el("canvas", {
+      width: "220",
+      height: "220",
+      "aria-label": `QR ticket code for booking ${booking.reference}`,
+    });
+    canvas.hidden = true;
+    qrSection.append(qrStatus, canvas);
+    card.append(qrSection);
+
+    getTicketCode(booking.reference).then(({ code }) => {
+      const encoder = window.QRCode;
+      if (!encoder || typeof encoder.toCanvas !== "function") {
+        throw new Error("The QR encoder is unavailable.");
+      }
+      encoder.toCanvas(canvas, code, { width: 220, margin: 2 }, (error) => {
+        if (error) {
+          qrStatus.textContent = "Unable to render the ticket QR code.";
+          return;
+        }
+        canvas.hidden = false;
+        qrStatus.textContent = "Show this QR code to staff at the event.";
+      });
+    }).catch((error) => {
+      qrStatus.textContent = error.message || "Unable to load the ticket QR code.";
+    });
+  }
 
   if (booking.totalPrice !== undefined) {
     card.append(

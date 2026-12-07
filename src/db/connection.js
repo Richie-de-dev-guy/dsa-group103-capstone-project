@@ -35,6 +35,9 @@ function migrateBookingTable(database) {
   if (!names.has("hold_expires_at")) {
     database.exec("ALTER TABLE bookings ADD COLUMN hold_expires_at INTEGER");
   }
+  if (!names.has("checked_in_at")) {
+    database.exec("ALTER TABLE bookings ADD COLUMN checked_in_at INTEGER");
+  }
 }
 
 export function openDatabase(filename = defaultDatabasePath) {
