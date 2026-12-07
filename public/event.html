@@ -1,0 +1,57 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Details | EventHub</title>
+  <link rel="stylesheet" href="./css/styles.css">
+  <script type="module" src="./js/pages/event.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./index.html">EventHub</a>
+    <nav aria-label="Main navigation">
+      <a href="./index.html">Explore events</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <a href="./index.html" class="back-link">← Back to events</a>
+
+    <section id="event-details">
+      <p id="event-status" role="status">Loading event...</p>
+      <div id="event-content"></div>
+    </section>
+
+    <section id="checkout" class="checkout-panel" hidden>
+      <h2>Checkout</h2>
+      <p id="hold-countdown" role="timer">Your seats are being held...</p>
+
+      <form id="payment-form">
+        <div class="field">
+          <label for="card-name">Name on card</label>
+          <input id="card-name" required autocomplete="cc-name">
+        </div>
+
+        <div class="field">
+          <label for="card-number">Mock card number</label>
+          <input id="card-number" required autocomplete="cc-number"
+            placeholder="Enter any mock card number">
+        </div>
+
+        <label class="checkbox-field">
+          <input id="decline-payment" type="checkbox">
+          Simulate a declined payment
+        </label>
+
+        <p id="payment-status" role="status" aria-live="polite"></p>
+        <button type="submit" id="pay-button">Pay now</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>EventHub — Discover. Connect. Experience.</p>
+  </footer>
+</body>
+</html>
