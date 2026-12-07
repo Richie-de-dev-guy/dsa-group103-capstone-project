@@ -172,11 +172,13 @@ test("REST API supports event publishing, search, booking, payment and cancellat
     assert.equal(chargeInputs.length, 2);
     assert.deepEqual(chargeInputs, [{ decline: true }, { decline: false }]);
 
-    const cannotCancelPaid = await request(port, `/api/bookings/${reference}/cancel`, {
+    const cancelledPaid = await request(port, `/api/bookings/${reference}/cancel`, {
       method: "POST",
       userId: "attendee-1",
     });
-    assert.equal(cannotCancelPaid.body.error.code, "INVALID_TRANSITION");
+    assert.equal(cancelledPaid.status, 200);
+    assert.equal(cancelledPaid.body.status, "refunded");
+    assert.equal(cancelledPaid.body.refundCents, 5000);
 
     const pending = await request(port, "/api/bookings", {
       method: "POST",
@@ -188,7 +190,7 @@ test("REST API supports event publishing, search, booking, payment and cancellat
       userId: "attendee-1",
     });
     assert.equal(cancelled.body.status, "cancelled");
-    assert.equal((await repository.getTier(tierResult.body.id)).sold, 2);
+    assert.equal((await repository.getTier(tierResult.body.id)).sold, 0);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

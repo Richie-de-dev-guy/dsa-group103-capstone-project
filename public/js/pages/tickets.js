@@ -1,5 +1,5 @@
 
-import { listMyBookings, cancelBooking } from "../api.js";
+import { listMyBookings, cancelBooking, getRefundPreview } from "../api.js";
 import { restoreSession, clearSession } from "../session.js";
 import { el } from "../ui.js";
 
@@ -34,7 +34,7 @@ function renderBooking(booking) {
     );
   }
 
-  if (booking.status === "pending") {
+  if (booking.status === "pending" || booking.status === "paid") {
     const cancelButton = el("button", {
       text: "Cancel booking",
       onClick: async () => {
@@ -42,6 +42,17 @@ function renderBooking(booking) {
         cancelButton.textContent = "Cancelling...";
 
         try {
+          if (booking.status === "paid") {
+            const preview = await getRefundPreview(booking.reference);
+            const confirmed = window.confirm(
+              `You will receive ${formatPrice(preview.refundCents)} as a refund. Confirm cancellation?`,
+            );
+            if (!confirmed) {
+              cancelButton.disabled = false;
+              cancelButton.textContent = "Cancel booking";
+              return;
+            }
+          }
           await cancelBooking(booking.reference);
           await loadBookings();
         } catch (error) {

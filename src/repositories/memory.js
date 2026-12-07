@@ -92,6 +92,21 @@ export class MemoryRepository {
     this.#bookings.set(booking.reference, copy(booking));
     return copy(booking);
   }
+
+  async updateBookingIfStatus(reference, expectedStatus, changes) {
+    const booking = this.#bookings.get(reference);
+    if (!booking || booking.status !== expectedStatus) return 0;
+    const updated = { ...booking, ...changes };
+    this.#bookings.set(reference, copy(updated));
+    return 1;
+  }
+
+  async releaseSeats(tierId, quantity) {
+    const tier = this.#tiers.get(tierId);
+    if (!tier || tier.sold - quantity < 0) return 0;
+    this.#tiers.set(tierId, { ...tier, sold: tier.sold - quantity });
+    return 1;
+  }
 }
 
 export function createMemoryRepository() {

@@ -54,9 +54,9 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 ## Build 8
 
 ### Prompt 1: Refunds, waitlist, expiry, real test suite (docs/build-8.md)
-- **What I asked:** 
-- **What came back:** 
-- **What was wrong (or "nothing"):** 
+- **What I asked:** Implement Build 8 refunds, timed waitlist offers, unpaid hold expiry, UI states and focused tests.
+- **What came back:** Added a controllable clock, whole-cents refund policy, paid cancellation with CAS and seat release, timed waitlist offers, maintenance, API/UI wiring and Build 8 tests.
+- **What was wrong (or "nothing"):** The initial review identified that existing waitlist joins had no repeat guard and that no booking timestamps existed. I added repeat detection, hold timestamps, status CAS helpers and offer expiry handling, and preserved pending cancellation compatibility.
 
 ## Build 9
 

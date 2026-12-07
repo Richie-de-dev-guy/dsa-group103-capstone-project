@@ -50,6 +50,8 @@ function mapBooking(row) {
     quantity: row.quantity,
     amountCents: row.amount_cents,
     status: row.status,
+    ...(row.created_at === null || row.created_at === undefined ? {} : { createdAt: row.created_at }),
+    ...(row.hold_expires_at === null || row.hold_expires_at === undefined ? {} : { holdExpiresAt: row.hold_expires_at }),
     ...(row.attendee_name === null ? {} : { attendeeName: row.attendee_name }),
     ...(row.attendee_id === null ? {} : { attendeeId: row.attendee_id }),
   };
@@ -192,9 +194,10 @@ export class SQLiteRepository {
 
     this.database.prepare(`
       INSERT INTO bookings (
-        id, event_id, tier_id, reference, quantity, amount_cents, status, attendee_name, attendee_id
+        id, event_id, tier_id, reference, quantity, amount_cents, status,
+        created_at, hold_expires_at, attendee_name, attendee_id
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       booking.id,
       booking.eventId,
@@ -203,6 +206,8 @@ export class SQLiteRepository {
       booking.quantity,
       booking.amountCents,
       booking.status,
+      booking.createdAt ?? Date.now(),
+      booking.holdExpiresAt ?? ((booking.createdAt ?? Date.now()) + 15 * 60 * 1000),
       booking.attendeeName ?? null,
       booking.attendeeId ?? null,
     );
@@ -226,7 +231,7 @@ export class SQLiteRepository {
     const result = this.database.prepare(`
       UPDATE bookings
       SET event_id = ?, tier_id = ?, quantity = ?, amount_cents = ?, status = ?,
-          attendee_name = ?, attendee_id = ?
+          created_at = ?, hold_expires_at = ?, attendee_name = ?, attendee_id = ?
       WHERE reference = ?
     `).run(
       booking.eventId,
@@ -234,6 +239,8 @@ export class SQLiteRepository {
       booking.quantity,
       booking.amountCents,
       booking.status,
+      booking.createdAt ?? Date.now(),
+      booking.holdExpiresAt ?? ((booking.createdAt ?? Date.now()) + 15 * 60 * 1000),
       booking.attendeeName ?? null,
       booking.attendeeId ?? null,
       booking.reference,
@@ -244,6 +251,25 @@ export class SQLiteRepository {
       : mapBooking(
         this.database.prepare("SELECT * FROM bookings WHERE reference = ?").get(booking.reference),
       );
+  }
+
+  async updateBookingIfStatus(reference, expectedStatus, changes) {
+    const allowed = new Set(["pending", "paid", "cancelled", "refunded", "checked_in"]);
+    if (!allowed.has(changes.status)) return 0;
+    const result = this.database.prepare(`
+      UPDATE bookings SET status = ?
+      WHERE reference = ? AND status = ?
+    `).run(changes.status, reference, expectedStatus);
+    return result.changes;
+  }
+
+  async releaseSeats(tierId, quantity) {
+    const result = this.database.prepare(`
+      UPDATE ticket_tiers
+      SET sold = sold - ?
+      WHERE id = ? AND sold - ? >= 0
+    `).run(quantity, tierId, quantity);
+    return result.changes;
   }
 
   close() {

@@ -18,7 +18,7 @@ function formatDate(date) {
 }
 
 function renderEvent(event) {
-  const lowestPrice = Math.min(...event.tiers.map(tier => tier.price));
+  const lowestPrice = Math.min(...event.tiers.map(tier => tier.priceCents ?? tier.price));
 
   return el("article", { className: "event-card" }, [
     el("p", { className: "eyebrow", text: event.city }),
@@ -26,7 +26,7 @@ function renderEvent(event) {
     el("p", { text: event.description }),
     el("p", {
       className: "event-meta",
-      text: `${event.venue} · ${formatDate(event.date)}`
+      text: `${event.venue} · ${formatDate(event.startsAt ?? event.date)}`
     }),
     el("p", {
       text: `From ${formatPrice(lowestPrice)}`

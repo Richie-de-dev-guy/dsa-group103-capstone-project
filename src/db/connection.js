@@ -26,6 +26,17 @@ function migrateUsersTable(database) {
   }
 }
 
+function migrateBookingTable(database) {
+  const columns = database.prepare("PRAGMA table_info(bookings)").all();
+  const names = new Set(columns.map((column) => column.name));
+  if (!names.has("created_at")) {
+    database.exec("ALTER TABLE bookings ADD COLUMN created_at INTEGER");
+  }
+  if (!names.has("hold_expires_at")) {
+    database.exec("ALTER TABLE bookings ADD COLUMN hold_expires_at INTEGER");
+  }
+}
+
 export function openDatabase(filename = defaultDatabasePath) {
   if (filename !== ":memory:") {
     mkdirSync(path.dirname(path.resolve(filename)), { recursive: true });
@@ -36,6 +47,7 @@ export function openDatabase(filename = defaultDatabasePath) {
   database.exec("PRAGMA foreign_keys = ON");
   database.exec(schema);
   migrateUsersTable(database);
+  migrateBookingTable(database);
 
   return database;
 }

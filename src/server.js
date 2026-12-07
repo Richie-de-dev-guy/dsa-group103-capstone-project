@@ -9,6 +9,9 @@ import { createBookingService } from "./services/bookingService.js";
 import { createAuthService } from "./services/authService.js";
 import { createMockPaymentGateway } from "./lib/mockPaymentGateway.js";
 import { createApiRouter } from "./http/routes.js";
+import { createClock } from "./lib/clock.js";
+import { createWaitlistService } from "./services/waitlistService.js";
+import { runMaintenance } from "./jobs/maintenance.js";
 
 export function createServer(options = {}) {
   const repository = options.repository ?? createSQLiteRepository({
@@ -17,13 +20,25 @@ export function createServer(options = {}) {
 
   const paymentGateway =
     options.paymentGateway ?? createMockPaymentGateway();
+  const clock = options.clock ?? createClock();
 
   const eventService =
     options.eventService ?? createEventService(repository);
 
   const bookingService =
     options.bookingService ??
-    createBookingService(repository, paymentGateway);
+    createBookingService(repository, paymentGateway, {
+      clock,
+      holdTimeMs: options.holdTimeMs,
+      offerTimeMs: options.offerTimeMs,
+    });
+
+  const waitlistService =
+    options.waitlistService ??
+    createWaitlistService(repository, {
+      clock,
+      offerTimeMs: options.offerTimeMs,
+    });
 
   const authService =
     options.authService ??
@@ -38,9 +53,14 @@ export function createServer(options = {}) {
       eventService,
       bookingService,
       authService,
+      waitlistService,
     });
 
-  return createApp({ router });
+  const app = createApp({ router });
+  app.ticketingRepository = repository;
+  app.ticketingClock = clock;
+  app.waitlistService = waitlistService;
+  return app;
 }
 
 export function startServer(options = {}) {
@@ -51,6 +71,14 @@ export function startServer(options = {}) {
   app.listen(port, host, () => {
     console.log(`Event Ticketing API running at http://${host}:${port}`);
   });
+  const maintenanceInterval = setInterval(() => {
+    runMaintenance({
+      repository: app.ticketingRepository,
+      clock: app.ticketingClock,
+    }).catch((error) => console.error("Maintenance job failed:", error));
+  }, options.maintenanceIntervalMs ?? 30 * 1000);
+  maintenanceInterval.unref();
+  app.once("close", () => clearInterval(maintenanceInterval));
 
   return app;
 }

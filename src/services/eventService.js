@@ -69,6 +69,14 @@ export function createEventService(repository) {
   }
 
   return {
+    async get(eventId) {
+      const event = await repository.getEvent(eventId);
+      if (!event || event.status !== "published") {
+        throw new DomainError("NOT_FOUND", `Event '${eventId}' was not found`);
+      }
+      const store = await loadDomainStore(repository);
+      return listEventSummaries(store).find((summary) => summary.id === eventId) ?? null;
+    },
     async create(input, organizerId) {
       const ownerId = requireUserId(organizerId);
       const store = await loadDomainStore(repository);

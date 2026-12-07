@@ -30,12 +30,13 @@ async function apiRequest(path, options = {}) {
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
+    const apiError = data?.error;
     const error = new Error(
-      data?.message ?? data?.error ?? "Something went wrong",
+      apiError?.message ?? data?.message ?? "Something went wrong",
     );
 
     error.status = response.status;
-    error.code = data?.code;
+    error.code = apiError?.code ?? data?.code;
     throw error;
   }
 
@@ -132,6 +133,30 @@ export async function cancelBooking(reference) {
     `/api/bookings/${encodeURIComponent(reference)}/cancel`,
     { method: "POST", body: {} },
   );
+}
+
+export async function getRefundPreview(reference) {
+  return apiRequest(
+    `/api/bookings/${encodeURIComponent(reference)}/refund-preview`,
+  );
+}
+
+export async function joinWaitlist(tierId) {
+  return apiRequest("/api/waitlist", {
+    method: "POST",
+    body: { tierId },
+  });
+}
+
+export async function acceptWaitlistOffer(offerId) {
+  return apiRequest(
+    `/api/waitlist/offers/${encodeURIComponent(offerId)}/accept`,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function listWaitlistOffers() {
+  return apiRequest("/api/waitlist/offers");
 }
 
 

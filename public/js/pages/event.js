@@ -5,6 +5,9 @@ import {
   pay,
   formatPrice,
   expireBooking
+  , joinWaitlist,
+  listWaitlistOffers,
+  acceptWaitlistOffer
 } from "../api.js";
 
 import { el } from "../ui.js";
@@ -31,7 +34,7 @@ function formatDate(date) {
 }
 
 function renderTier(event, tier) {
-  const available = tier.capacity - tier.sold;
+  const available = tier.seatsLeft ?? (tier.capacity - tier.sold);
   const soldOut = available <= 0;
 
   const quantity = el("input", {
@@ -46,9 +49,21 @@ function renderTier(event, tier) {
 
   const button = el("button", {
     type: "button",
-    disabled: soldOut,
-    text: soldOut ? "Sold out" : "Choose tickets",
+    disabled: false,
+    text: soldOut ? "Join waitlist" : "Choose tickets",
     onClick: async () => {
+      if (soldOut) {
+        button.disabled = true;
+        try {
+          await joinWaitlist(tier.id);
+          eventStatus.textContent = "You joined the waitlist.";
+        } catch (error) {
+          eventStatus.textContent = error.message || "Unable to join the waitlist.";
+        } finally {
+          button.disabled = false;
+        }
+        return;
+      }
       const amount = Number(quantity.value);
 
       if (!Number.isInteger(amount) || amount < 1 ||
@@ -86,7 +101,7 @@ function renderTier(event, tier) {
 
   return el("article", { className: "tier" }, [
     el("h3", { text: tier.name }),
-    el("p", { text: formatPrice(tier.price) }),
+    el("p", { text: formatPrice(tier.priceCents ?? tier.price) }),
     el("p", {
       className: soldOut ? "sold-out" : "event-meta",
       text: soldOut ? "Sold out" : `${available} seats available`
@@ -192,6 +207,39 @@ async function initialize() {
       el("h2", {}, "Choose your tickets"),
       ...event.tiers.map(tier => renderTier(event, tier))
     );
+    const offerTimer = setInterval(async () => {
+      try {
+        const offers = await listWaitlistOffers();
+        const offer = offers[0];
+        if (!offer) return;
+        const remaining = offer.expiresAt - Date.now();
+        if (remaining <= 0) {
+          eventStatus.textContent = "Your waitlist offer expired.";
+          return;
+        }
+        const minutes = Math.floor(remaining / 60000);
+        const seconds = Math.floor((remaining % 60000) / 1000);
+        const acceptButton = el("button", {
+          type: "button",
+          text: "Accept",
+          onClick: async () => {
+            try {
+              await acceptWaitlistOffer(offer.id);
+              clearInterval(offerTimer);
+              eventStatus.textContent = "Waitlist offer accepted.";
+            } catch (error) {
+              eventStatus.textContent = error.message || "Unable to accept the offer.";
+            }
+          },
+        });
+        eventStatus.replaceChildren(
+          document.createTextNode(`Offer expires in ${minutes}:${String(seconds).padStart(2, "0")} `),
+          acceptButton,
+        );
+      } catch (error) {
+        eventStatus.textContent = error.message || "Unable to load waitlist offer.";
+      }
+    }, 1000);
   } catch (error) {
     eventStatus.textContent = "Event not found or unavailable.";
   }

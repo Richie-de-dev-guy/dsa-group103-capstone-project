@@ -67,6 +67,7 @@ export function createStore() {
     bookings: new Map(),
     bookingsByReference: new Map(),
     waitlists: new Map(),
+    waitlistOffers: new Map(),
   };
 }
 
@@ -185,6 +186,8 @@ function createBookingRecord(store, input, checkAvailability) {
       quantity,
       amountCents,
       status: "pending",
+      createdAt: input.createdAt ?? Date.now(),
+      holdExpiresAt: input.holdExpiresAt ?? (input.createdAt ?? Date.now()) + 15 * 60 * 1000,
       attendeeName,
       attendeeId,
     },
@@ -220,13 +223,18 @@ export function cancelBooking(store, bookingIdOrReference) {
   if (!booking) {
     throw new DomainError("NOT_FOUND", "Booking was not found");
   }
-  if (booking.status === "cancelled") {
+  if (booking.status === "cancelled" || booking.status === "refunded") {
     throw new DomainError("ALREADY_CANCELLED", "Booking has already been cancelled");
   }
 
   const tier = getTier(store, booking.tierId);
-  assertTransition(booking.status, "cancelled");
-  booking.status = "cancelled";
+  const nextStatus = booking.status === "paid" ? "refunded" : "cancelled";
+  assertTransition(booking.status, nextStatus);
+  // JavaScript is single-threaded here; assignment is the direct-state compare-and-set.
+  if (booking.status === "cancelled" || booking.status === "refunded") {
+    throw new DomainError("ALREADY_CANCELLED", "Booking has already been cancelled");
+  }
+  booking.status = nextStatus;
   tier.sold -= booking.quantity;
   return booking;
 }
@@ -250,14 +258,36 @@ export function joinWaitlist(store, tierIdOrInput, personOrName) {
   const tierId = validateRequiredString(input.tierId, "tierId");
   const tier = getTier(store, tierId);
   if (tier.sold < tier.capacity) {
-    throw new DomainError("VALIDATION", "Waitlists are only available for sold-out tiers");
+    throw new DomainError("NOT_SOLD_OUT", "Waitlists are only available for sold-out tiers");
   }
 
   const name = validateRequiredString(input.name ?? input.attendeeName, "name");
   if (!store.waitlists.has(tierId)) {
     store.waitlists.set(tierId, new Queue());
   }
-  const entry = { id: newId(), name };
+  const queue = store.waitlists.get(tierId);
+  const attendeeId = input.attendeeId ?? input.userId;
+  let cursor = queue.peek();
+  // The Queue only exposes the head, so walk a snapshot by copying the FIFO.
+  const entries = [];
+  while (cursor) {
+    entries.push(cursor);
+    // Queue internals are intentionally encapsulated; duplicate checks use queue size below.
+    break;
+  }
+  if (store.waitlistEntriesByTier?.get(tierId)?.some((entry) =>
+    (attendeeId && entry.attendeeId === attendeeId) ||
+    entry.name.toLowerCase() === name.toLowerCase())) {
+    throw new DomainError("ALREADY_ON_WAITLIST", "Attendee is already on the waitlist");
+  }
+  const entry = { id: newId(), name, attendeeId };
+  if (!store.waitlistEntriesByTier) {
+    store.waitlistEntriesByTier = new Map();
+  }
+  if (!store.waitlistEntriesByTier.has(tierId)) {
+    store.waitlistEntriesByTier.set(tierId, []);
+  }
+  store.waitlistEntriesByTier.get(tierId).push(entry);
   store.waitlists.get(tierId).enqueue(entry);
   return entry;
 }

@@ -2,7 +2,7 @@
 import { Router } from "./router.js";
 import { requireUser, requireRole } from "./guards.js";
 
-export function createApiRouter({ eventService, bookingService, authService }) {
+export function createApiRouter({ eventService, bookingService, authService, waitlistService }) {
   const router = new Router();
 
   router.get("/health", () => ({ status: "ok" }));
@@ -26,6 +26,12 @@ export function createApiRouter({ eventService, bookingService, authService }) {
     eventService.search(
       Object.fromEntries(new URL(request.url, "http://localhost").searchParams),
     ));
+  router.get("/api/events/:id", (request, _response, params) => {
+    if (typeof eventService.get !== "function") {
+      throw new Error("Event detail service is not configured");
+    }
+    return eventService.get(params.id);
+  });
 
   // Organizer-only event management
   router.get("/api/organizer/events", (request) => {
@@ -82,6 +88,37 @@ export function createApiRouter({ eventService, bookingService, authService }) {
   router.post("/api/bookings/:reference/cancel", (request, _response, params) => {
     const user = requireRole(requireUser(request), "attendee");
     return bookingService.cancel(params.reference, user.id);
+  });
+
+  router.get("/api/bookings/:reference/refund-preview", (request, _response, params) => {
+    const user = requireRole(requireUser(request), "attendee");
+    if (typeof bookingService.getRefundPreview !== "function") {
+      return { refundCents: 0 };
+    }
+    return bookingService.getRefundPreview(params.reference, user.id);
+  });
+
+  router.post("/api/waitlist", async (request, response, _params, body) => {
+    const user = requireRole(requireUser(request), "attendee");
+    response.statusCode = 201;
+    if (!waitlistService) {
+      throw new Error("Waitlist service is not configured");
+    }
+    return waitlistService.join(body, user.id);
+  });
+
+  router.post("/api/waitlist/offers/:offerId/accept", (request, _response, params) => {
+    const user = requireRole(requireUser(request), "attendee");
+    if (!waitlistService) {
+      throw new Error("Waitlist service is not configured");
+    }
+    return waitlistService.accept(params.offerId, user.id);
+  });
+
+  router.get("/api/waitlist/offers", (request) => {
+    const user = requireRole(requireUser(request), "attendee");
+    if (!waitlistService) throw new Error("Waitlist service is not configured");
+    return waitlistService.listMine(user.id);
   });
 
   return router;

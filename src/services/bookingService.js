@@ -6,6 +6,9 @@ import {
 } from "../domain/inventory.js";
 import { assertTransition } from "../domain/bookingStateMachine.js";
 import { loadDomainStore } from "./domainStore.js";
+import { calculateRefund } from "../domain/refundPolicy.js";
+import { releaseSeats } from "./seatService.js";
+import { DEFAULT_HOLD_TIME_MS } from "../jobs/maintenance.js";
 
 function requireUserId(userId) {
   if (typeof userId !== "string" || userId.trim() === "") {
@@ -42,10 +45,14 @@ function setStatus(error, statusCode) {
   return error;
 }
 
-export function createBookingService(repository, paymentGateway) {
+export function createBookingService(repository, paymentGateway, options = {}) {
   if (!repository || !paymentGateway || typeof paymentGateway.charge !== "function") {
     throw new TypeError("A booking repository and payment gateway are required");
   }
+
+  const clock = options.clock ?? { now: () => Date.now() };
+  const holdTimeMs = options.holdTimeMs ?? DEFAULT_HOLD_TIME_MS;
+  const offerTimeMs = options.offerTimeMs ?? 15 * 60 * 1000;
 
   return {
     async listMine(attendeeId) {
@@ -95,6 +102,8 @@ export function createBookingService(repository, paymentGateway) {
         quantity: input.quantity,
         attendeeId: userId,
         attendeeName: input.attendeeName,
+        createdAt: clock.now(),
+        holdExpiresAt: clock.now() + holdTimeMs,
       });
 
       const reservedRows = await repository.reserveSeats(tier.id, booking.quantity);
@@ -112,6 +121,12 @@ export function createBookingService(repository, paymentGateway) {
       const booking = getBooking(store, reference);
 
       requireOwner(booking, userId);
+      if (booking.status === "pending") {
+        const expiresAt = booking.holdExpiresAt;
+        if (expiresAt !== undefined && expiresAt <= clock.now()) {
+          throw setStatus(new DomainError("BOOKING_EXPIRED", "The booking hold has expired"), 400);
+        }
+      }
       assertTransition(booking.status, "paid");
 
       const payment = await paymentGateway.charge({ decline: decline === true });
@@ -133,19 +148,77 @@ export function createBookingService(repository, paymentGateway) {
       const booking = getBooking(store, reference);
 
       requireOwner(booking, userId);
-
-      if (booking.status !== "pending") {
-        assertTransition(booking.status, "cancelled");
-        throw new DomainError(
-          "INVALID_TRANSITION",
-          "Only pending bookings can be cancelled in Build 4",
-        );
+      if (booking.status !== "pending" && booking.status !== "paid") {
+        throw new DomainError("ALREADY_CANCELLED", "Booking has already been cancelled");
       }
 
-      cancelBookingRule(store, reference);
-      await repository.updateTier(store.tiers.get(booking.tierId));
+      assertTransition(booking.status, booking.status === "paid" ? "refunded" : "cancelled");
+      const nextStatus = booking.status === "paid" ? "refunded" : "cancelled";
+      let refundCents = 0;
+      if (booking.status === "paid") {
+        const event = store.events.get(booking.eventId);
+        refundCents = calculateRefund({
+          amountCents: booking.amountCents,
+          startsAt: event.startsAt,
+          now: clock.now(),
+        });
+      }
+      const cas = typeof repository.updateBookingIfStatus === "function"
+        ? await repository.updateBookingIfStatus(reference, booking.status, { status: nextStatus })
+        : (booking.status === "cancelled" || booking.status === "refunded"
+          ? 0
+          : await (async () => {
+            booking.status = nextStatus;
+            return 1;
+          })());
+      if (!cas) {
+        throw new DomainError("ALREADY_CANCELLED", "Booking has already been cancelled");
+      }
 
-      return repository.updateBooking(booking);
+      if (booking.status === "paid") {
+        if (typeof paymentGateway.refund === "function") {
+          await paymentGateway.refund({
+            bookingReference: booking.reference,
+            amountCents: refundCents,
+          });
+        }
+      }
+
+      if (typeof repository.releaseSeats === "function") {
+        await repository.releaseSeats(booking.tierId, booking.quantity);
+      } else {
+        cancelBookingRule(store, reference);
+        await repository.updateTier(store.tiers.get(booking.tierId));
+      }
+      booking.status = nextStatus;
+      booking.refundCents = refundCents;
+      releaseSeats(store, booking.tierId, booking.quantity, {
+        now: () => clock.now(),
+        offerTimeMs,
+      });
+      if (typeof repository.updateTier === "function") {
+        await repository.updateTier(store.tiers.get(booking.tierId));
+      }
+      const saved = await repository.updateBooking(booking);
+      return { ...saved, refundCents };
+    },
+
+    async getRefundPreview(reference, attendeeId) {
+      const userId = requireUserId(attendeeId);
+      const store = await loadDomainStore(repository);
+      const booking = getBooking(store, reference);
+      requireOwner(booking, userId);
+      if (booking.status !== "paid") {
+        return { refundCents: 0 };
+      }
+      const event = store.events.get(booking.eventId);
+      return {
+        refundCents: calculateRefund({
+          amountCents: booking.amountCents,
+          startsAt: event.startsAt,
+          now: clock.now(),
+        }),
+      };
     },
   };
 }
