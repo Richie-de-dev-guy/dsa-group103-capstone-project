@@ -118,9 +118,10 @@ Read in this order:
 
 ### Build 5: SQLite and overselling
 
-The API server stores data in `data/ticketing.db`. Run `npm test` for the
-concurrent last-seat regression test and `npm run oversell` to compare the
-check-then-write race with the atomic SQLite reservation.
+The API server stores data in `data/ticketing.db`, so its data survives a
+restart. Run `npm run seed` to add the sample event once. Run `npm test` for the
+concurrent last-seat regression test and `npm run oversell` to send 50
+simultaneous requests for one seat; exactly one booking should succeed.
 
 ### Build 6: Frontend on mock data
 

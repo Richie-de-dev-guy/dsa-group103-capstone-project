@@ -1,7 +1,7 @@
 import { DomainError } from "../domain/errors.js";
 import {
-  bookTickets as bookTicketsRule,
   cancelBooking as cancelBookingRule,
+  prepareBooking,
 } from "../domain/inventory.js";
 import { assertTransition } from "../domain/bookingStateMachine.js";
 import { loadDomainStore } from "./domainStore.js";
@@ -60,13 +60,16 @@ export function createBookingService(repository, paymentGateway) {
         throw new DomainError("INVALID_STATE", "Tickets can only be booked for published events");
       }
 
-      const booking = bookTicketsRule(store, {
+      const booking = prepareBooking(store, {
         tierId: input.tierId,
         quantity: input.quantity,
         attendeeId: userId,
         attendeeName: input.attendeeName,
       });
-      await repository.updateTier(store.tiers.get(tier.id));
+      const reservedRows = await repository.reserveSeats(tier.id, booking.quantity);
+      if (reservedRows === 0) {
+        throw new DomainError("SOLD_OUT", "There are not enough seats available");
+      }
       return repository.createBooking(booking);
     },
 

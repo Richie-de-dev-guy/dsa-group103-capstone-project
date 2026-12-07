@@ -142,9 +142,7 @@ function parseBookingArguments(first, second, third, fourth) {
   return { tierId: first, quantity: second };
 }
 
-export function bookTickets(store, first, second, third, fourth) {
-  requireStore(store);
-  const input = parseBookingArguments(first, second, third, fourth);
+function createBookingRecord(store, input, checkAvailability) {
   const tierId = validateRequiredString(input.tierId, "tierId");
   const tier = getTier(store, tierId);
 
@@ -156,8 +154,7 @@ export function bookTickets(store, first, second, third, fourth) {
   }
 
   const quantity = validateWholeNumber(input.quantity, "quantity", 1, 10);
-  const remaining = tier.capacity - tier.sold;
-  if (quantity > remaining) {
+  if (checkAvailability && quantity > tier.capacity - tier.sold) {
     throw new DomainError("SOLD_OUT", "There are not enough seats available");
   }
 
@@ -178,19 +175,36 @@ export function bookTickets(store, first, second, third, fourth) {
     reference = newReference();
   }
 
-  const booking = {
-    id: newId(),
-    eventId: tier.eventId,
-    tierId: tier.id,
-    reference,
-    quantity,
-    amountCents,
-    status: "pending",
-    attendeeName,
-    attendeeId,
+  return {
+    tier,
+    booking: {
+      id: newId(),
+      eventId: tier.eventId,
+      tierId: tier.id,
+      reference,
+      quantity,
+      amountCents,
+      status: "pending",
+      attendeeName,
+      attendeeId,
+    },
   };
+}
 
-  tier.sold += quantity;
+export function prepareBooking(store, input) {
+  requireStore(store);
+  return createBookingRecord(store, parseBookingArguments(input), false).booking;
+}
+
+export function bookTickets(store, first, second, third, fourth) {
+  requireStore(store);
+  const { tier, booking } = createBookingRecord(
+    store,
+    parseBookingArguments(first, second, third, fourth),
+    true,
+  );
+
+  tier.sold += booking.quantity;
   store.bookings.set(booking.id, booking);
   store.bookingsByReference.set(booking.reference, booking);
   return booking;

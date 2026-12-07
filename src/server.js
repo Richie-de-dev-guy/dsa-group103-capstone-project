@@ -2,14 +2,16 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { createApp } from "./http/app.js";
 import { loadConfig } from "./config.js";
-import { createMemoryRepository } from "./repositories/memory.js";
+import { createSQLiteRepository } from "./repositories/sqlite.js";
 import { createEventService } from "./services/eventService.js";
 import { createBookingService } from "./services/bookingService.js";
 import { createMockPaymentGateway } from "./lib/mockPaymentGateway.js";
 import { createApiRouter } from "./http/routes.js";
 
 export function createServer(options = {}) {
-  const repository = options.repository ?? createMemoryRepository();
+  const repository = options.repository ?? createSQLiteRepository({
+    filename: options.databasePath,
+  });
   const paymentGateway = options.paymentGateway ?? createMockPaymentGateway();
   const eventService = options.eventService ?? createEventService(repository);
   const bookingService = options.bookingService ?? createBookingService(repository, paymentGateway);
